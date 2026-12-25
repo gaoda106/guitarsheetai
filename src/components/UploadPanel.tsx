@@ -28,7 +28,7 @@ export function UploadPanel() {
   const accept = (picked: File | undefined) => {
     if (!picked) return;
     if (!ACCEPTED.includes(picked.type)) {
-      setError("Please choose a JPG, PNG or PDF file.");
+      setError("请选择 JPG、PNG 或 PDF 格式的文件。");
       return;
     }
     setError("");
@@ -38,16 +38,16 @@ export function UploadPanel() {
   return (
     <section className="rounded-2xl border bg-card p-5 shadow-soft" aria-labelledby="upload-title">
       <h2 id="upload-title" className="text-base font-semibold text-foreground">
-        Your sheet music
+        你的乐谱
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">Upload a JPG, PNG or PDF to preview it.</p>
+      <p className="mt-1 text-sm text-muted-foreground">上传 JPG、PNG 或 PDF 即可预览。</p>
 
       <input
         ref={inputRef}
         type="file"
         accept=".jpg,.jpeg,.png,.pdf"
         className="sr-only"
-        aria-label="Upload sheet music"
+        aria-label="上传乐谱"
         onChange={(e) => {
           accept(e.target.files?.[0]);
           e.target.value = "";
@@ -76,8 +76,8 @@ export function UploadPanel() {
           <span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <Upload className="size-5" />
           </span>
-          <span className="text-sm font-semibold text-foreground">Drop a file here or tap to choose</span>
-          <span className="text-xs text-muted-foreground">JPG, PNG or PDF</span>
+          <span className="text-sm font-semibold text-foreground">拖入文件，或点击选择</span>
+          <span className="text-xs text-muted-foreground">JPG、PNG 或 PDF</span>
         </button>
       ) : (
         <div className="mt-4">
@@ -87,18 +87,18 @@ export function UploadPanel() {
               <span className="truncate" data-testid="uploaded-name">{file.name}</span>
             </p>
             <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
-              <X className="size-4" /> Remove
+              <X className="size-4" /> 移除
             </Button>
           </div>
           <div className="mt-3 overflow-hidden rounded-xl border bg-secondary">
             {file.type === "application/pdf" ? (
-              <iframe src={file.url} title={`Preview of ${file.name}`} className="h-80 w-full bg-card" />
+              <iframe src={file.url} title={`预览：${file.name}`} className="h-80 w-full bg-card" />
             ) : (
-              <img src={file.url} alt={`Preview of ${file.name}`} className="max-h-96 w-full object-contain" />
+              <img src={file.url} alt={`预览：${file.name}`} className="max-h-96 w-full object-contain" />
             )}
           </div>
           <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => inputRef.current?.click()}>
-            Choose a different file
+            换一个文件
           </Button>
         </div>
       )}
@@ -112,9 +112,7 @@ export function UploadPanel() {
       <div className="mt-4 flex gap-3 rounded-xl bg-secondary p-3.5 text-sm text-secondary-foreground">
         <Info className="mt-0.5 size-4 shrink-0 text-primary" />
         <p>
-          <span className="font-semibold">Automatic recognition is not available yet.</span> Your file is only
-          previewed here and stays on your device. The interactive sheet shows a built-in sample song, not a reading
-          of your upload.
+          <span className="font-semibold">目前暂不支持自动识别。</span>文件仅在此处预览，不会上传，全程留在你的设备上。下方互动乐谱展示的是内置示例曲目，并非对你上传内容的识别结果。
         </p>
       </div>
     </section>
