@@ -20,7 +20,7 @@ function NotFoundComponent() {
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          你访问的页面不存在，或已被移动到其他位置.
         </p>
         <div className="mt-6">
           <Link
@@ -49,7 +49,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           This page didn't load
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          服务端出现了点问题，可以刷新重试.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -82,7 +82,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Guitar Sheet AI" },
-      { name: "description", content: "Interactive sheet music for guitar learners: see the staff, follow the lyrics and play along." },
+      { name: "description", content: "面向吉他学习者的互动乐谱" },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "Guitar Sheet AI" },
       { property: "og:description", content: "Interactive sheet music for guitar learners: see the staff, follow the lyrics and play along." },
