@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Pause, Play, RotateCcw, Volume2 } from "lucide-react";
 
-import { SheetMusic } from "@/components/SheetMusic";
+import { ScoreSheet } from "@/components/ScoreSheet";
 import { UploadPanel } from "@/components/UploadPanel";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -10,11 +10,13 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { usePlayback } from "@/hooks/use-playback";
-import { SONGS, flattenSong, noteLabel, type LabelMode } from "@/lib/music";
+import { noteLabel, type LabelMode } from "@/lib/music";
+import { SAMPLE_SCORES } from "@/lib/samples";
+import { toPlayableNotes, type Score } from "@/lib/score";
 import { cn } from "@/lib/utils";
 
 const DESCRIPTION =
-  "上传吉他乐谱后，跟随带歌词的互动五线谱练琴：可显示音名、同步播放，音符会逐个高亮。也可直接用内置示例曲目体验。";
+  "上传吉他乐谱图片或 PDF，本地识谱并生成和弦图、六线谱、数字简谱与逐音对齐歌词，支持同步播放。";
 
 // The home route ships no og:image, so serve-time hosting can inject the
 // project's social preview (explicit og:image or latest screenshot).
@@ -39,7 +41,14 @@ function Logo() {
       <g className="stroke-primary-foreground" strokeOpacity={0.35} strokeWidth={2}>
         <path d="M12 22h40M12 32h40M12 42h40" />
       </g>
-      <ellipse cx="26" cy="43" rx="8" ry="6" transform="rotate(-22 26 43)" className="fill-primary-foreground" />
+      <ellipse
+        cx="26"
+        cy="43"
+        rx="8"
+        ry="6"
+        transform="rotate(-22 26 43)"
+        className="fill-primary-foreground"
+      />
       <path
         d="M33 41V15l11 4v8l-8-3"
         fill="none"
@@ -53,14 +62,15 @@ function Logo() {
 }
 
 function Index() {
-  const [songId, setSongId] = useState(SONGS[0]?.id ?? "");
-  const [labelMode, setLabelMode] = useState<LabelMode>("letter");
+  const [songId, setSongId] = useState(SAMPLE_SCORES[0]?.id ?? "");
+  const [recognized, setRecognized] = useState<Score | null>(null);
+  const [labelMode, setLabelMode] = useState<LabelMode>("off");
   const [speed, setSpeed] = useState(1);
   const [readAloud, setReadAloud] = useState(false);
 
-  const song = SONGS.find((s) => s.id === songId) ?? SONGS[0];
-  const notes = useMemo(() => (song ? flattenSong(song) : []), [song]);
-  const playback = usePlayback({ notes, bpm: song?.bpm ?? 96, speed, readAloud, labelMode });
+  const song = recognized ?? SAMPLE_SCORES.find((s) => s.id === songId) ?? SAMPLE_SCORES[0]!;
+  const notes = useMemo(() => toPlayableNotes(song), [song]);
+  const playback = usePlayback({ score: song, notes, bpm: song.bpm, speed, readAloud, labelMode });
 
   if (!song) return null;
 
@@ -74,10 +84,12 @@ function Index() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Logo />
-            <span className="truncate text-lg font-extrabold tracking-tight text-foreground">Guitar Sheet AI</span>
+            <span className="truncate text-lg font-extrabold tracking-tight text-foreground">
+              Guitar Sheet AI
+            </span>
           </div>
           <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
-            演示版 · 示例曲目
+            本地智能识谱
           </span>
         </div>
       </header>
@@ -88,35 +100,46 @@ function Index() {
             能看、能听、能跟弹的乐谱
           </h1>
           <p className="mt-3 text-base text-muted-foreground">
-            五线谱下方同步显示歌词，可开启音名标注；播放时音符逐个点亮，跟着走就行。
+            上传图片或 PDF，和弦、吉他六线谱、数字简谱与歌词同步展示，跟着高亮练习弹唱。
           </p>
         </div>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-          <UploadPanel />
+          <UploadPanel
+            onRecognized={(score) => {
+              playback.stop();
+              setRecognized(score);
+            }}
+            onClear={() => {
+              playback.stop();
+              setRecognized(null);
+            }}
+          />
 
-          <section className="min-w-0 rounded-2xl border bg-card shadow-soft" aria-labelledby="sheet-title">
+          <section
+            className="min-w-0 rounded-2xl border bg-card shadow-soft"
+            aria-labelledby="sheet-title"
+          >
             <div className="flex flex-wrap items-end justify-between gap-4 border-b p-5">
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-widest text-primary/70">示例曲目</p>
-                <h2 id="sheet-title" className="mt-1 text-xl font-bold text-foreground">
-                  {song.title}
+                <h2 id="sheet-title" className="text-base font-bold text-foreground">
+                  {recognized ? "识谱结果" : "示例曲目"}
                 </h2>
-                <p className="text-sm text-muted-foreground">{song.credit}</p>
               </div>
               <ToggleGroup
                 type="single"
                 variant="outline"
                 size="sm"
-                value={song.id}
+                value={recognized ? "" : song.id}
                 aria-label="选择示例曲目"
                 onValueChange={(v) => {
                   if (!v) return;
                   playback.stop();
+                  setRecognized(null);
                   setSongId(v);
                 }}
               >
-                {SONGS.map((s) => (
+                {SAMPLE_SCORES.map((s) => (
                   <ToggleGroupItem
                     key={s.id}
                     value={s.id}
@@ -128,19 +151,14 @@ function Index() {
               </ToggleGroup>
             </div>
 
-            <div className="px-3 py-6 sm:px-6">
-              <SheetMusic
-                song={song}
-                currentIndex={playback.index}
-                labelMode={labelMode}
-                onNoteClick={playback.jumpTo}
-              />
-            </div>
-
-            <div className="sticky bottom-0 border-t bg-card/95 p-4 backdrop-blur-sm sm:p-5">
+            <div className="sticky top-0 z-10 border-b bg-card/95 p-4 backdrop-blur-sm sm:p-5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-3 sm:gap-x-6">
                 <div className="flex items-center gap-2">
-                  <Button size="lg" onClick={playing ? playback.pause : playback.play} className="min-w-28 sm:min-w-32">
+                  <Button
+                    size="lg"
+                    onClick={playing ? playback.pause : playback.play}
+                    className="min-w-28 sm:min-w-32"
+                  >
                     {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
                     {playLabel}
                   </Button>
@@ -153,14 +171,22 @@ function Index() {
                 <div
                   className={cn(
                     "flex h-11 min-w-20 flex-1 items-center sm:flex-none sm:min-w-28 justify-center gap-2 rounded-lg px-3 text-sm font-semibold",
-                    current ? "bg-highlight text-highlight-foreground" : "bg-secondary text-muted-foreground",
+                    current
+                      ? "bg-highlight text-highlight-foreground"
+                      : "bg-secondary text-muted-foreground",
                   )}
                   aria-live="off"
                   data-testid="now-playing"
                 >
                   {current ? (
                     <>
-                      <span>{noteLabel(current.pitch, labelMode === "off" ? "letter" : labelMode)}</span>
+                      <span>
+                        {current.pitch
+                          ? noteLabel(current.pitch, labelMode === "off" ? "letter" : labelMode)
+                          : current.rest
+                            ? "休止"
+                            : "节奏"}
+                      </span>
                       <span className="font-serif font-medium">{current.lyric}</span>
                     </>
                   ) : (
@@ -186,6 +212,17 @@ function Index() {
                   </span>
                 </div>
               </div>
+            </div>
+
+            <div className="px-3 py-6 sm:px-6">
+              <ScoreSheet
+                score={song}
+                currentIndex={playback.index}
+                currentBeat={playback.beat}
+                onBeatClick={playback.jumpToBeat}
+                labelMode={labelMode}
+                onNoteClick={playback.jumpTo}
+              />
             </div>
 
             <div className="rounded-b-2xl border-t p-4 sm:p-5">
@@ -219,7 +256,10 @@ function Index() {
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Switch id="read-aloud" checked={readAloud} onCheckedChange={setReadAloud} />
-                  <Label htmlFor="read-aloud" className="flex items-center gap-1.5 text-sm font-semibold">
+                  <Label
+                    htmlFor="read-aloud"
+                    className="flex items-center gap-1.5 text-sm font-semibold"
+                  >
                     <Volume2 className="size-4 text-primary" />
                     朗读音名
                   </Label>

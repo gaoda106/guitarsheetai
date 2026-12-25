@@ -39,12 +39,16 @@ const SOLFEGE: Record<Letter, string> = {
   B: "Ti",
 };
 
-export function parsePitch(pitch: string): { letter: Letter; octave: number } {
-  const match = /^([A-G])(\d)$/.exec(pitch);
+export function parsePitch(pitch: string): { letter: Letter; octave: number; accidental: number } {
+  const match = /^([A-G])([#b]?)(-?\d+)$/.exec(pitch);
   const letter = match?.[1] as Letter | undefined;
-  const octave = match?.[2];
+  const octave = match?.[3];
   if (!letter || octave === undefined) throw new Error(`Invalid pitch: ${pitch}`);
-  return { letter, octave: Number(octave) };
+  return {
+    letter,
+    octave: Number(octave),
+    accidental: match?.[2] === "#" ? 1 : match?.[2] === "b" ? -1 : 0,
+  };
 }
 
 /** Diatonic steps above the bottom line of the treble staff (E4 = 0, C4 = -2). */
@@ -54,8 +58,8 @@ export function staffStep(pitch: string): number {
 }
 
 export function frequency(pitch: string): number {
-  const { letter, octave } = parsePitch(pitch);
-  const midi = 12 * (octave + 1) + SEMITONES[letter];
+  const { letter, octave, accidental } = parsePitch(pitch);
+  const midi = 12 * (octave + 1) + SEMITONES[letter] + accidental;
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 

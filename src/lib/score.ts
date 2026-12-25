@@ -1,40 +1,44 @@
 export type Degree = 1 | 2 | 3 | 4 | 5 | 6 | 7;
-
+export type GuitarString = 1 | 2 | 3 | 4 | 5 | 6;
+export type Fret = { string: GuitarString; fret: number };
+export type Stroke = "down" | "up";
 export interface Note {
-  /** 简谱级数 1-7 */
   degree: Degree;
-  /** -1 低音一点，0 中音，1 高音一点 */
-  octave?: -1 | 0 | 1;
-  accidental?: "#" | "b";
-  /** 时值，四分音符 = 1；0.5 = 八分，0.25 = 十六分，2 = 二分 */
-  beats: number;
-  /** 附点 */
+  octave?: number;
+  accidental?: "#" | "b" | "natural";
+  beats: number; // quarter-note units, including dots and extensions
+  dots?: number;
   dotted?: boolean;
-  /** 延音线，连到下一个音 */
   tie?: boolean;
-  /** 休止符 */
+  tieStop?: boolean;
   rest?: boolean;
-  /** 第一段歌词 */
+  rhythm?: boolean;
   lyric?: string;
-  /** 第二段歌词 */
   lyric2?: string;
-  /** 六线谱位置，需要精确指弹时填 */
-  tab?: { string: 1 | 2 | 3 | 4 | 5 | 6; fret: number };
-  /** 右手方向 */
-  stroke?: "down" | "up";
+  tab?: Fret;
+  stroke?: Stroke;
+  midi?: number;
+  uncertain?: boolean;
+  underline?: number;
+  extensions?: number;
 }
-
+export interface GuitarEvent {
+  beat: number;
+  beats: number;
+  frets: Fret[];
+  stroke?: Stroke;
+}
 export interface Measure {
   notes: Note[];
+  guitar?: GuitarEvent[];
+  timeSignature?: [number, number];
+  key?: string;
 }
-
-/** 和弦标记落在第 measure 小节的第 beat 拍上 */
 export interface ChordMark {
   name: string;
   measure: number;
   beat: number;
 }
-
 export interface Score {
   id: string;
   title: string;
@@ -46,39 +50,101 @@ export interface Score {
   bpm: number;
   measures: Measure[];
   chords: ChordMark[];
+  warnings?: string[];
+  source?: "sample" | "recognized";
+  arrangement?: "original" | "generated" | "mixed";
 }
-
-export interface PlayableNote {
-  pitch: string;
-  beats: number;
-  lyric: string;
+export interface PlayableNote extends Note {
+  pitch: string | null;
   index: number;
   measure: number;
   beatStart: number;
+  absoluteBeat: number;
 }
-
-const LETTERS = ["C", "D", "E", "F", "G", "A", "B"] as const;
-
-/** 简谱级数 → 音名（默认按 1=C 中音区 C4 起算） */
-export function pitchOf(note: Note): string | null {
-  if (note.rest) return null;
-  const letter = LETTERS[note.degree - 1];
-  const acc = note.accidental ?? "";
-  return `${letter}${acc}${4 + (note.octave ?? 0)}`;
+export const SCALE = [0, 2, 4, 5, 7, 9, 11];
+const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const NATURAL: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+export const mod = (n: number, d = 12) => ((n % d) + d) % d;
+export function keyPitch(key: string) {
+  const m = /^([A-G])([#b♯♭]?)/.exec(key.trim());
+  if (!m) return 0;
+  return mod(
+    (NATURAL[m[1]!] ?? 0) + (["#", "♯"].includes(m[2]!) ? 1 : ["b", "♭"].includes(m[2]!) ? -1 : 0),
+  );
 }
-
-/** 转成现有播放钩子需要的格式，播放功能不用改写 */
+export function midiName(midi: number) {
+  return NAMES[mod(midi)] + String(Math.floor(midi / 12) - 1);
+}
+export function midiOf(note: Note, key = "C", capo = 0): number | null {
+  if (note.rest || note.rhythm) return null;
+  return (
+    (note.midi ??
+      60 +
+        keyPitch(key) +
+        SCALE[note.degree - 1]! +
+        12 * (note.octave ?? 0) +
+        (note.accidental === "#" ? 1 : note.accidental === "b" ? -1 : 0)) + capo
+  );
+}
+export function pitchOf(note: Note, key = "C", capo = 0): string | null {
+  const midi = midiOf(note, key, capo);
+  return midi === null ? null : midiName(midi);
+}
+export function degreeOf(
+  midi: number,
+  key: string,
+): Pick<Note, "degree" | "octave" | "accidental" | "midi"> {
+  const relative = midi - 60 - keyPitch(key);
+  const pc = mod(relative);
+  const exact = SCALE.indexOf(pc);
+  const degree = (exact >= 0 ? exact + 1 : SCALE.filter((v) => v < pc).length) as Degree;
+  return {
+    degree,
+    octave: Math.floor(relative / 12),
+    ...(exact < 0 ? { accidental: "#" as const } : {}),
+    midi,
+  };
+}
+export function measureLength(score: Score, index: number) {
+  const measure = score.measures[index]!;
+  const count = measure.notes.reduce((sum, n) => sum + n.beats, 0);
+  // Preserve pickups and overfull OMR measures rather than silently shifting notes.
+  return Math.max(count, ...(measure.guitar ?? []).map((g) => g.beat + g.beats), 0);
+}
+export function measureStarts(score: Score) {
+  let beat = 0;
+  return score.measures.map((_, index) => {
+    const start = beat;
+    beat += measureLength(score, index);
+    return start;
+  });
+}
 export function toPlayableNotes(score: Score): PlayableNote[] {
+  const starts = measureStarts(score);
   const out: PlayableNote[] = [];
+  let key = score.keyPlay;
   score.measures.forEach((m, mi) => {
+    key = m.key ?? key;
     let beat = 0;
     for (const n of m.notes) {
-      const pitch = pitchOf(n);
-      if (pitch) {
-        out.push({ pitch, beats: n.beats, lyric: n.lyric ?? "", index: out.length, measure: mi, beatStart: beat });
-      }
+      out.push({
+        ...n,
+        pitch: pitchOf(n, key, score.capo ?? 0),
+        index: out.length,
+        measure: mi,
+        beatStart: beat,
+        absoluteBeat: starts[mi]! + beat,
+      });
       beat += n.beats;
     }
   });
   return out;
+}
+export function activeChord(score: Score, measure: number, beat: number): ChordMark | undefined {
+  return [...score.chords]
+    .sort((a, b) => b.measure - a.measure || b.beat - a.beat)
+    .find((c) => c.measure < measure || (c.measure === measure && c.beat <= beat + 1e-6));
+}
+export function totalBeats(score: Score) {
+  return score.measures.reduce((sum, _, i) => sum + measureLength(score, i), 0);
 }
