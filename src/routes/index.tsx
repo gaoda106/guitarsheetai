@@ -138,7 +138,7 @@ function Index() {
             </div>
 
             <div className="sticky bottom-0 border-t bg-card/95 p-4 backdrop-blur-sm sm:p-5">
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-3 sm:gap-x-6">
                 <div className="flex items-center gap-2">
                   <Button size="lg" onClick={playing ? playback.pause : playback.play} className="min-w-28 sm:min-w-32">
                     {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
@@ -152,7 +152,7 @@ function Index() {
 
                 <div
                   className={cn(
-                    "flex h-11 min-w-24 flex-1 items-center sm:flex-none sm:min-w-28 justify-center gap-2 rounded-lg px-3 text-sm font-semibold",
+                    "flex h-11 min-w-20 flex-1 items-center sm:flex-none sm:min-w-28 justify-center gap-2 rounded-lg px-3 text-sm font-semibold",
                     current ? "bg-highlight text-highlight-foreground" : "bg-secondary text-muted-foreground",
                   )}
                   aria-live="off"
