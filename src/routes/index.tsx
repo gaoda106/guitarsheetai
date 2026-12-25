@@ -14,14 +14,14 @@ import { SONGS, flattenSong, noteLabel, type LabelMode } from "@/lib/music";
 import { cn } from "@/lib/utils";
 
 const DESCRIPTION =
-  "Upload guitar sheet music, then follow an interactive staff with lyrics, note names and synced playback. Try the demo with a sample song.";
+  "上传吉他乐谱后，跟随带歌词的互动五线谱练琴：可显示音名、同步播放，音符会逐个高亮。也可直接用内置示例曲目体验。";
 
 // The home route ships no og:image, so serve-time hosting can inject the
 // project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Guitar Sheet AI — interactive sheet music you can play along with" },
+      { title: "Guitar Sheet AI — 能看、能听、能跟弹的乐谱" },
       { name: "description", content: DESCRIPTION },
       { property: "og:title", content: "Guitar Sheet AI" },
       { property: "og:description", content: DESCRIPTION },
@@ -66,7 +66,7 @@ function Index() {
 
   const playing = playback.status === "playing";
   const current = notes[playback.index];
-  const playLabel = playing ? "Pause" : playback.status === "paused" ? "Resume" : "Play";
+  const playLabel = playing ? "暂停" : playback.status === "paused" ? "继续" : "播放";
 
   return (
     <div className="min-h-screen bg-background">
@@ -77,7 +77,7 @@ function Index() {
             <span className="truncate text-lg font-extrabold tracking-tight text-foreground">Guitar Sheet AI</span>
           </div>
           <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
-            Demo · sample songs
+            演示版 · 示例曲目
           </span>
         </div>
       </header>
@@ -85,10 +85,10 @@ function Index() {
       <main className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
         <div className="max-w-2xl">
           <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-            Sheet music you can read, hear and follow.
+            能看、能听、能跟弹的乐谱
           </h1>
           <p className="mt-3 text-base text-muted-foreground">
-            See the staff with lyrics underneath, show note names, and play the melody while each note lights up.
+            五线谱下方同步显示歌词，可开启音名标注；播放时音符逐个点亮，跟着走就行。
           </p>
         </div>
 
@@ -98,7 +98,7 @@ function Index() {
           <section className="min-w-0 rounded-2xl border bg-card shadow-soft" aria-labelledby="sheet-title">
             <div className="flex flex-wrap items-end justify-between gap-4 border-b p-5">
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-widest text-primary/70">Sample song</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-primary/70">示例曲目</p>
                 <h2 id="sheet-title" className="mt-1 text-xl font-bold text-foreground">
                   {song.title}
                 </h2>
@@ -109,7 +109,7 @@ function Index() {
                 variant="outline"
                 size="sm"
                 value={song.id}
-                aria-label="Choose a sample song"
+                aria-label="选择示例曲目"
                 onValueChange={(v) => {
                   if (!v) return;
                   playback.stop();
@@ -122,7 +122,7 @@ function Index() {
                     value={s.id}
                     className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
                   >
-                    {s.id === "twinkle" ? "Twinkle" : "Mary"}
+                    {s.id === "twinkle" ? "小星星" : "小羊羔"}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
@@ -146,7 +146,7 @@ function Index() {
                   </Button>
                   <Button size="lg" variant="outline" onClick={playback.restart}>
                     <RotateCcw className="size-4" />
-                    <span className="sr-only sm:not-sr-only">Restart</span>
+                    <span className="sr-only sm:not-sr-only">重来</span>
                   </Button>
                 </div>
 
@@ -164,17 +164,17 @@ function Index() {
                       <span className="font-serif font-medium">{current.lyric}</span>
                     </>
                   ) : (
-                    "Ready"
+                    "就绪"
                   )}
                 </div>
 
                 <div className="flex min-w-52 basis-full items-center gap-3 sm:basis-0 sm:flex-1">
                   <Label htmlFor="speed" className="shrink-0 text-sm font-semibold">
-                    Speed
+                    速度
                   </Label>
                   <Slider
                     id="speed"
-                    aria-label="Playback speed"
+                    aria-label="播放速度"
                     min={0.5}
                     max={1.5}
                     step={0.25}
@@ -191,20 +191,20 @@ function Index() {
             <div className="rounded-b-2xl border-t p-4 sm:p-5">
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                 <div className="flex items-center gap-3">
-                  <span className="text-sm font-semibold text-foreground">Note names</span>
+                  <span className="text-sm font-semibold text-foreground">音名</span>
                   <ToggleGroup
                     type="single"
                     variant="outline"
                     size="sm"
                     value={labelMode}
-                    aria-label="Note name style"
+                    aria-label="音名显示方式"
                     onValueChange={(v) => v && setLabelMode(v as LabelMode)}
                   >
                     {(
                       [
                         ["letter", "C4 D4 E4"],
                         ["solfege", "Do Re Mi"],
-                        ["off", "Hide"],
+                        ["off", "隐藏"],
                       ] as const
                     ).map(([value, text]) => (
                       <ToggleGroupItem
@@ -221,7 +221,7 @@ function Index() {
                   <Switch id="read-aloud" checked={readAloud} onCheckedChange={setReadAloud} />
                   <Label htmlFor="read-aloud" className="flex items-center gap-1.5 text-sm font-semibold">
                     <Volume2 className="size-4 text-primary" />
-                    Read note names aloud
+                    朗读音名
                   </Label>
                 </div>
               </div>
