@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Pause, Play, RotateCcw, Volume2 } from "lucide-react";
 
-import { SheetMusic } from "@/components/SheetMusic";
+import { ScoreSheet } from "@/components/ScoreSheet";
 import { UploadPanel } from "@/components/UploadPanel";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -10,14 +10,20 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { usePlayback } from "@/hooks/use-playback";
-import { SONGS, flattenSong, noteLabel, type LabelMode } from "@/lib/music";
+import { SAKURASOU_INTRO, TWINKLE } from "@/data/scores";
+import { noteLabel, type LabelMode } from "@/lib/music";
+import { toPlayableNotes } from "@/lib/score";
 import { cn } from "@/lib/utils";
 
-const DESCRIPTION =
-  "上传吉他乐谱后，跟随带歌词的互动五线谱练琴：可显示音名、同步播放，音符会逐个高亮。也可直接用内置示例曲目体验。";
+const SCORES = [TWINKLE, SAKURASOU_INTRO];
+const SCORE_LABELS: Record<string, string> = {
+  twinkle: "小星星",
+  "sakurasou-intro": "樱花草",
+};
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+const DESCRIPTION =
+  "上传吉他乐谱后，跟随带和弦与歌词的互动谱面练琴：和弦指法、六线谱、简谱、歌词四层对齐，播放时逐音高亮。也可直接用内置示例曲目体验。";
+
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -53,16 +59,33 @@ function Logo() {
 }
 
 function Index() {
-  const [songId, setSongId] = useState(SONGS[0]?.id ?? "");
+  const [scoreId, setScoreId] = useState(SCORES[0]?.id ?? "");
   const [labelMode, setLabelMode] = useState<LabelMode>("letter");
   const [speed, setSpeed] = useState(1);
   const [readAloud, setReadAloud] = useState(false);
 
-  const song = SONGS.find((s) => s.id === songId) ?? SONGS[0];
-  const notes = useMemo(() => (song ? flattenSong(song) : []), [song]);
-  const playback = usePlayback({ notes, bpm: song?.bpm ?? 96, speed, readAloud, labelMode });
+  const score = SCORES.find((s) => s.id === scoreId) ?? SCORES[0];
+  const notes = useMemo(() => (score ? toPlayableNotes(score) : []), [score]);
+  const playback = usePlayback({ notes, bpm: score?.bpm ?? 96, speed, readAloud, labelMode });
 
-  if (!song) return null;
+  // ScoreSheet 的音序号包含休止符，播放序号不含，这里换算一次
+  const sheetIndex = useMemo(() => {
+    if (!score) return -1;
+    let flat = 0;
+    let playable = -1;
+    for (const m of score.measures) {
+      for (const n of m.notes) {
+        if (!n.rest) {
+          playable += 1;
+          if (playable === playback.index) return flat;
+        }
+        flat += 1;
+      }
+    }
+    return -1;
+  }, [score, playback.index]);
+
+  if (!score) return null;
 
   const playing = playback.status === "playing";
   const current = notes[playback.index];
@@ -88,53 +111,42 @@ function Index() {
             能看、能听、能跟弹的乐谱
           </h1>
           <p className="mt-3 text-base text-muted-foreground">
-            五线谱下方同步显示歌词，可开启音名标注；播放时音符逐个点亮，跟着走就行。
+            和弦指法、六线谱、简谱、歌词四层对齐；播放时逐音高亮，跟着走就行。
           </p>
         </div>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
           <UploadPanel />
 
-          <section className="min-w-0 rounded-2xl border bg-card shadow-soft" aria-labelledby="sheet-title">
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b p-5">
-              <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-widest text-primary/70">示例曲目</p>
-                <h2 id="sheet-title" className="mt-1 text-xl font-bold text-foreground">
-                  {song.title}
-                </h2>
-                <p className="text-sm text-muted-foreground">{song.credit}</p>
-              </div>
+          <section className="min-w-0 rounded-2xl border bg-card shadow-soft" aria-label="乐谱">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
+              <p className="text-xs font-bold uppercase tracking-widest text-primary/70">示例曲目</p>
               <ToggleGroup
                 type="single"
                 variant="outline"
                 size="sm"
-                value={song.id}
+                value={score.id}
                 aria-label="选择示例曲目"
                 onValueChange={(v) => {
                   if (!v) return;
                   playback.stop();
-                  setSongId(v);
+                  setScoreId(v);
                 }}
               >
-                {SONGS.map((s) => (
+                {SCORES.map((s) => (
                   <ToggleGroupItem
                     key={s.id}
                     value={s.id}
                     className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
                   >
-                    {s.id === "twinkle" ? "小星星" : "小羊羔"}
+                    {SCORE_LABELS[s.id] ?? s.title}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
             </div>
 
-            <div className="px-3 py-6 sm:px-6">
-              <SheetMusic
-                song={song}
-                currentIndex={playback.index}
-                labelMode={labelMode}
-                onNoteClick={playback.jumpTo}
-              />
+            <div className="px-3 py-4 sm:px-6">
+              <ScoreSheet score={score} currentIndex={sheetIndex} onNoteClick={playback.jumpTo} />
             </div>
 
             <div className="sticky bottom-0 border-t bg-card/95 p-4 backdrop-blur-sm sm:p-5">
@@ -152,7 +164,7 @@ function Index() {
 
                 <div
                   className={cn(
-                    "flex h-11 min-w-20 flex-1 items-center sm:flex-none sm:min-w-28 justify-center gap-2 rounded-lg px-3 text-sm font-semibold",
+                    "flex h-11 min-w-20 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold sm:min-w-28 sm:flex-none",
                     current ? "bg-highlight text-highlight-foreground" : "bg-secondary text-muted-foreground",
                   )}
                   aria-live="off"
