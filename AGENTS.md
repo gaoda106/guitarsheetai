@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Sheet music is drawn by our own SVG renderer (`src/components/SheetMusic.tsx`) from the plain note model in `src/lib/music.ts`, not a notation library: it keeps lyric alignment and per-note highlighting under our control and is SSR-safe.
+- Audio and speech (Web Audio, speechSynthesis) are created only inside event handlers in `src/hooks/use-playback.ts`: browsers block audio before a user gesture and these APIs do not exist during SSR.
