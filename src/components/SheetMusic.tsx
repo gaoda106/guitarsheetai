@@ -65,7 +65,7 @@ export function SheetMusic({ song, currentIndex, labelMode, onNoteClick }: Props
             viewBox={`0 0 ${fullWidth} ${height}`}
             className="w-full"
             role="group"
-            aria-label={`Staff line ${s + 1} with lyrics`}
+            aria-label={`第 ${s + 1} 行五线谱，含歌词`}
           >
             {[0, 1, 2, 3, 4].map((l) => (
               <line
