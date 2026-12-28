@@ -88,7 +88,7 @@ export function ScoreSheet({ score, currentIndex = -1, onNoteClick }: Props) {
           {rows.map((row, ri) => {
             const inRow = placed.filter((p) => row.includes(p.measure));
             const chords = score.chords.filter((c) => row.includes(c.measure));
-            const rowStart = row[0];
+            const rowStart = row[0] ?? 0;
             const offset = (m: number) => (m - rowStart) * MEASURE_W + LEFT_IN;
 
             return (
@@ -170,6 +170,10 @@ export function ScoreSheet({ score, currentIndex = -1, onNoteClick }: Props) {
                   const x = xOf(p.measure, p.beatStart);
                   const active = p.index === currentIndex;
                   const tabY = tabTop + TAB_TOP;
+                  const octave = p.note.octave ?? 0;
+                  const degreeX = x + (p.note.accidental ? 4 : 0);
+                  const underlines = p.note.beats <= 0.125 ? 3 : p.note.beats <= 0.25 ? 2 : p.note.beats <= 0.5 ? 1 : 0;
+                  const isDotted = p.note.dotted || p.note.beats === 1.5 || p.note.beats === 0.75;
                   return (
                     <g key={p.index} onClick={() => onNoteClick?.(p.index)} className="cursor-pointer">
                       <rect x={x - 13} y={tabTop} width={26} height={systemH - tabTop - 4} fill="transparent" />
@@ -227,8 +231,20 @@ export function ScoreSheet({ score, currentIndex = -1, onNoteClick }: Props) {
                         </text>
                       ) : (
                         <>
+                          {p.note.accidental && (
+                            <text
+                              x={x - 6}
+                              y={jianpuTop + JIANPU_BASE - 5}
+                              textAnchor="middle"
+                              fontSize={10}
+                              fontWeight={700}
+                              className={active ? "fill-primary" : "fill-foreground"}
+                            >
+                              {p.note.accidental === "#" ? "♯" : "♭"}
+                            </text>
+                          )}
                           <text
-                            x={x}
+                            x={degreeX}
                             y={jianpuTop + JIANPU_BASE}
                             textAnchor="middle"
                             fontSize={15}
@@ -237,34 +253,37 @@ export function ScoreSheet({ score, currentIndex = -1, onNoteClick }: Props) {
                           >
                             {p.note.degree}
                           </text>
-                          {(p.note.octave ?? 0) > 0 && (
-                            <circle cx={x} cy={jianpuTop + JIANPU_BASE - 15} r={1.6} className="fill-foreground" />
-                          )}
-                          {(p.note.octave ?? 0) < 0 && (
-                            <circle cx={x} cy={jianpuTop + JIANPU_BASE + 6} r={1.6} className="fill-foreground" />
-                          )}
-                          {p.note.beats <= 0.5 && (
+                          {Array.from({ length: Math.min(4, Math.max(0, octave)) }).map((_, k) => (
+                            <circle
+                              key={`hi${k}`}
+                              cx={degreeX}
+                              cy={jianpuTop + JIANPU_BASE - 15 - k * 3.6}
+                              r={1.6}
+                              className="fill-foreground"
+                            />
+                          ))}
+                          {Array.from({ length: Math.min(4, Math.max(0, -octave)) }).map((_, k) => (
+                            <circle
+                              key={`lo${k}`}
+                              cx={degreeX}
+                              cy={jianpuTop + JIANPU_BASE + 6 + k * 3.6}
+                              r={1.6}
+                              className="fill-foreground"
+                            />
+                          ))}
+                          {Array.from({ length: underlines }).map((_, k) => (
                             <line
-                              x1={x - 5}
-                              x2={x + 5}
-                              y1={jianpuTop + JIANPU_BASE + 4}
-                              y2={jianpuTop + JIANPU_BASE + 4}
+                              key={`ul${k}`}
+                              x1={degreeX - 5}
+                              x2={degreeX + 5}
+                              y1={jianpuTop + JIANPU_BASE + 4 + k * 3}
+                              y2={jianpuTop + JIANPU_BASE + 4 + k * 3}
                               className="stroke-foreground"
                               strokeWidth={1}
                             />
-                          )}
-                          {p.note.beats <= 0.25 && (
-                            <line
-                              x1={x - 5}
-                              x2={x + 5}
-                              y1={jianpuTop + JIANPU_BASE + 7}
-                              y2={jianpuTop + JIANPU_BASE + 7}
-                              className="stroke-foreground"
-                              strokeWidth={1}
-                            />
-                          )}
-                          {p.note.dotted && (
-                            <circle cx={x + 7} cy={jianpuTop + JIANPU_BASE - 2} r={1.6} className="fill-foreground" />
+                          ))}
+                          {isDotted && (
+                            <circle cx={degreeX + 7} cy={jianpuTop + JIANPU_BASE - 2} r={1.6} className="fill-foreground" />
                           )}
                           {p.note.tie && (
                             <path

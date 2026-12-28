@@ -18,7 +18,7 @@ export function ChordDiagram({ shape, active = false }: { shape: ChordShape; act
   const used = new Set<number>();
   const byFret = new Map<string, number[]>();
   shape.frets.forEach((fret, i) => {
-    const finger = shape.fingers[i];
+    const finger = shape.fingers[i] ?? 0;
     if (fret <= 0 || finger < 1) return;
     const key = `${fret}-${finger}`;
     const list = byFret.get(key) ?? [];
@@ -126,7 +126,7 @@ export function ChordDiagram({ shape, active = false }: { shape: ChordShape; act
       {shape.frets.map((fret, i) => {
         if (fret <= 0 || used.has(i)) return null;
         const cy = TOP + (fret - base) * FRET_GAP + FRET_GAP / 2;
-        const finger = shape.fingers[i];
+        const finger = shape.fingers[i] ?? 0;
         return (
           <g key={`d${i}`}>
             <circle cx={xOfIndex(i)} cy={cy} r={4} className={active ? "fill-primary" : "fill-foreground/85"} />
