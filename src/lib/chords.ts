@@ -32,9 +32,55 @@ export const CHORDS: Record<string, ChordShape> = {
   D7: { name: "D7", frets: [-1, -1, 0, 2, 1, 2], fingers: [0, 0, 0, 2, 1, 3] },
   Bm: { name: "Bm", frets: [-1, 2, 4, 4, 3, 2], fingers: [0, 1, 3, 4, 2, 1], baseFret: 2 },
   B7: { name: "B7", frets: [-1, 2, 1, 2, 0, 2], fingers: [0, 2, 1, 3, 0, 4] },
+  Bm7: { name: "Bm7", frets: [-1, 2, 4, 2, 3, 2], fingers: [0, 1, 3, 1, 4, 1], baseFret: 2 },
+  B: { name: "B", frets: [-1, 2, 4, 4, 4, 2], fingers: [0, 1, 2, 3, 4, 1], baseFret: 2 },
+  Bb: { name: "Bb", frets: [-1, 1, 3, 3, 3, 1], fingers: [0, 1, 2, 3, 4, 1], baseFret: 1 },
+  A7: { name: "A7", frets: [-1, 0, 2, 0, 2, 0], fingers: [0, 0, 2, 0, 3, 0] },
+  Asus2: { name: "Asus2", frets: [-1, 0, 2, 2, 0, 0], fingers: [0, 0, 1, 2, 0, 0] },
+  A2: { name: "A2", frets: [-1, 0, 2, 2, 0, 0], fingers: [0, 0, 1, 2, 0, 0] },
+  "Am/E": { name: "Am/E", frets: [0, 0, 2, 2, 1, 0], fingers: [0, 0, 2, 3, 1, 0] },
+  C7: { name: "C7", frets: [-1, 3, 2, 3, 1, 0], fingers: [0, 3, 2, 4, 1, 0] },
+  Cm: { name: "Cm", frets: [-1, 3, 5, 5, 4, 3], fingers: [0, 1, 3, 4, 2, 1], baseFret: 3 },
+  Cmaj7: { name: "Cmaj7", frets: [-1, 3, 2, 0, 0, 0], fingers: [0, 3, 2, 0, 0, 0] },
+  E7: { name: "E7", frets: [0, 2, 0, 1, 0, 0], fingers: [0, 2, 0, 1, 0, 0] },
+  Esus4: { name: "Esus4", frets: [0, 2, 2, 2, 0, 0], fingers: [0, 1, 2, 3, 0, 0] },
+  "F#m": { name: "F#m", frets: [2, 4, 4, 2, 2, 2], fingers: [1, 3, 4, 1, 1, 1], baseFret: 2 },
+  "F#": { name: "F#", frets: [2, 4, 4, 3, 2, 2], fingers: [1, 3, 4, 2, 1, 1], baseFret: 2 },
+  "F#7": { name: "F#7", frets: [2, 4, 2, 3, 2, 2], fingers: [1, 3, 1, 2, 1, 1], baseFret: 2 },
+  Gm: { name: "Gm", frets: [3, 5, 5, 3, 3, 3], fingers: [1, 3, 4, 1, 1, 1], baseFret: 3 },
+  Gsus4: { name: "Gsus4", frets: [3, 3, 0, 0, 1, 3], fingers: [2, 3, 0, 0, 1, 4] },
+  "C#m": { name: "C#m", frets: [-1, 4, 6, 6, 5, 4], fingers: [0, 1, 3, 4, 2, 1], baseFret: 4 },
+  "D/F#": { name: "D/F#", frets: [2, -1, 0, 2, 3, 2], fingers: [1, 0, 0, 2, 4, 3], baseFret: 1 },
+  "D#m": { name: "D#m", frets: [-1, 6, 8, 8, 7, 6], fingers: [0, 1, 3, 4, 2, 1], baseFret: 6 },
+};
+
+const ALIASES: Record<string, string> = {
+  "D#": "Eb",
+  "G#": "Ab",
+  "A#": "Bb",
 };
 
 export function getChord(name?: string | null): ChordShape | null {
   if (!name) return null;
-  return CHORDS[name] ?? null;
+  const raw = name.trim();
+  if (!raw) return null;
+  const candidates = new Set<string>([raw]);
+  // Normalise common MusicXML chord spellings, e.g. "Cmaj", "Am(add9)", "G/B".
+  const clean = raw.replace(/\([^)]*\)/g, "").trim();
+  if (clean) candidates.add(clean);
+  if (/maj$/i.test(clean)) candidates.add(clean.replace(/maj$/i, ""));
+  if (/M7$/.test(clean)) candidates.add(clean.replace(/M7$/, "maj7"));
+  if (clean.includes("/")) {
+    candidates.add(clean.split("/")[0] ?? "");
+  }
+  for (const c of Array.from(candidates)) {
+    const m = /^([A-G])(#|b)?(.*)$/.exec(c);
+    const alias = m ? ALIASES[`${m[1]}${m[2] ?? ""}`] : undefined;
+    if (alias) candidates.add(`${alias}${m?.[3] ?? ""}`);
+  }
+  for (const c of candidates) {
+    const hit = CHORDS[c];
+    if (hit) return hit;
+  }
+  return null;
 }

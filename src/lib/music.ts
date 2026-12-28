@@ -39,12 +39,18 @@ const SOLFEGE: Record<Letter, string> = {
   B: "Ti",
 };
 
-export function parsePitch(pitch: string): { letter: Letter; octave: number } {
-  const match = /^([A-G])(\d)$/.exec(pitch);
+export interface ParsedPitch {
+  letter: Letter;
+  accidental: "#" | "b" | "";
+  octave: number;
+}
+
+export function parsePitch(pitch: string): ParsedPitch {
+  const match = /^([A-G])([#b]?)(-?\d+)$/.exec(pitch);
   const letter = match?.[1] as Letter | undefined;
-  const octave = match?.[2];
+  const octave = match?.[3];
   if (!letter || octave === undefined) throw new Error(`Invalid pitch: ${pitch}`);
-  return { letter, octave: Number(octave) };
+  return { letter, accidental: (match?.[2] ?? "") as "#" | "b" | "", octave: Number(octave) };
 }
 
 /** Diatonic steps above the bottom line of the treble staff (E4 = 0, C4 = -2). */
@@ -54,21 +60,23 @@ export function staffStep(pitch: string): number {
 }
 
 export function frequency(pitch: string): number {
-  const { letter, octave } = parsePitch(pitch);
-  const midi = 12 * (octave + 1) + SEMITONES[letter];
+  const { letter, accidental, octave } = parsePitch(pitch);
+  const semitone = accidental === "#" ? 1 : accidental === "b" ? -1 : 0;
+  const midi = 12 * (octave + 1) + SEMITONES[letter] + semitone;
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
 export function noteLabel(pitch: string, mode: LabelMode): string {
   if (mode === "off") return "";
-  const { letter } = parsePitch(pitch);
-  return mode === "solfege" ? SOLFEGE[letter] : pitch;
+  const { letter, accidental } = parsePitch(pitch);
+  return mode === "solfege" ? `${SOLFEGE[letter]}${accidental}` : pitch;
 }
 
 /** What the voice says for a note: the solfège syllable, or the bare letter. */
 export function spokenName(pitch: string, mode: LabelMode): string {
-  const { letter } = parsePitch(pitch);
-  return mode === "solfege" ? SOLFEGE[letter] : letter;
+  const { letter, accidental } = parsePitch(pitch);
+  if (mode === "solfege") return SOLFEGE[letter];
+  return `${letter}${accidental === "#" ? " sharp" : accidental === "b" ? " flat" : ""}`;
 }
 
 export function flattenSong(song: Song): FlatNote[] {

@@ -3,8 +3,8 @@ export type Degree = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export interface Note {
   /** 简谱级数 1-7 */
   degree: Degree;
-  /** -1 低音一点，0 中音，1 高音一点 */
-  octave?: -1 | 0 | 1;
+  /** 八度：0 = 中音区，1 = 高音一点，-1 = 低音一点，可扩展到 ±2 及以上（每点一个八度） */
+  octave?: number;
   accidental?: "#" | "b";
   /** 时值，四分音符 = 1；0.5 = 八分，0.25 = 十六分，2 = 二分 */
   beats: number;
@@ -39,6 +39,8 @@ export interface Score {
   id: string;
   title: string;
   artist: string;
+  /** 可选：乐谱来源格式（MusicXML / MIDI / ABC / JPWABC 等），用于界面提示 */
+  sourceFormat?: string;
   keyOriginal: string;
   keyPlay: string;
   capo?: number;
