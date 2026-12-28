@@ -1,11 +1,5 @@
 export type Degree = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-/** 六线谱上的一个位置：第几弦（1 = 最细的高音 e 弦）第几品，0 = 空弦 */
-export interface TabPosition {
-  string: 1 | 2 | 3 | 4 | 5 | 6;
-  fret: number;
-}
-
 export interface Note {
   /** 简谱级数 1-7 */
   degree: Degree;
@@ -24,14 +18,39 @@ export interface Note {
   lyric?: string;
   /** 第二段歌词 */
   lyric2?: string;
-  /** 六线谱位置：单个位置，或同一时刻的多根弦（数组）。不填时按标准调弦自动推算 */
-  tab?: TabPosition | TabPosition[];
+  /** 六线谱位置，需要精确指弹时填 */
+  tab?: { string: 1 | 2 | 3 | 4 | 5 | 6; fret: number };
   /** 右手方向 */
   stroke?: "down" | "up";
 }
 
+/** 六线谱弦号：1 = 高音 e 弦，6 = 低音 E 弦 */
+export type GuitarString = 1 | 2 | 3 | 4 | 5 | 6;
+
+/** 六线谱上的一个事件：× 拨弦位、扫弦或旋律品位数字 */
+export interface TabEvent {
+  /** 小节内起始拍（四分音符 = 1） */
+  beat: number;
+  /** 时值（四分音符 = 1），用于画符干/符尾/横梁 */
+  beats: number;
+  /** 需要弹响的弦 */
+  strings: GuitarString[];
+  /** 旋律/指弹写法下各弦的品位；伴奏 × 写法不填 */
+  frets?: Partial<Record<GuitarString, number>>;
+  /** true = 画 ×（按上方和弦指法弹这些弦）；缺省/false = 画品位数字 */
+  muted?: boolean;
+  /** 扫弦方向（画跨弦箭头） */
+  strum?: "down" | "up";
+  /** 休止符 */
+  rest?: boolean;
+  /** 对应本小节 notes 数组中的下标，用于点击与高亮 */
+  noteIndex?: number;
+}
+
 export interface Measure {
   notes: Note[];
+  /** 可选：手写的六线谱事件；没有时按和弦 + 默认分解节奏型或旋律自动生成 */
+  tab?: TabEvent[];
 }
 
 /** 和弦标记落在第 measure 小节的第 beat 拍上 */
@@ -89,37 +108,4 @@ export function toPlayableNotes(score: Score): PlayableNote[] {
     }
   });
   return out;
-}
-
-
-/** 播放序号（不含休止符）→ 谱面序号（含休止符） */
-export function playableToSheetIndex(score: Score, playable: number): number {
-  if (playable < 0) return -1;
-  let flat = 0;
-  let count = -1;
-  for (const m of score.measures) {
-    for (const n of m.notes) {
-      if (!n.rest) {
-        count += 1;
-        if (count === playable) return flat;
-      }
-      flat += 1;
-    }
-  }
-  return -1;
-}
-
-/** 谱面序号 → 播放序号；点到休止符时落到它后面的第一个音，后面没有音则返回 -1 */
-export function sheetToPlayableIndex(score: Score, sheet: number): number {
-  if (sheet < 0) return -1;
-  let flat = 0;
-  let count = 0;
-  for (const m of score.measures) {
-    for (const n of m.notes) {
-      if (flat >= sheet && !n.rest) return count;
-      if (!n.rest) count += 1;
-      flat += 1;
-    }
-  }
-  return -1;
 }
