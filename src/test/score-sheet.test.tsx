@@ -30,6 +30,25 @@ describe("ScoreSheet 四层谱面", () => {
     expect(container.querySelector('[data-testid="jianpu-0"]')?.textContent ?? "").toContain("1");
   });
 
+  it("第二行及以后的谱面仍画在各自 SVG 的可视范围内", () => {
+    const { container } = render(<ScoreSheet score={TWINKLE} />);
+    const svgs = Array.from(container.querySelectorAll("svg")).filter((svg) =>
+      (svg.getAttribute("viewBox") ?? "").startsWith("0 0 714"),
+    );
+    // 小星星 12 小节，每行 4 小节，共 3 行
+    expect(svgs.length).toBe(3);
+    svgs.forEach((svg) => {
+      const width = Number(svg.getAttribute("width"));
+      expect(svg.querySelectorAll('[data-testid^="tab-event-"]').length).toBeGreaterThan(0);
+      const xs = Array.from(svg.querySelectorAll('[data-testid^="jianpu-"] text')).map((el) =>
+        Number(el.getAttribute("x")),
+      );
+      expect(xs.length).toBeGreaterThan(0);
+      expect(Math.min(...xs)).toBeGreaterThan(0);
+      expect(Math.max(...xs)).toBeLessThan(width);
+    });
+  });
+
   it("点击六线谱事件可定位到对应音符", () => {
     let jumped = -1;
     const { getByTestId } = render(
