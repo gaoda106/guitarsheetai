@@ -29,7 +29,7 @@ function scoreTabLabel(s: Score): string {
 }
 
 const DESCRIPTION =
-  "上传或导入吉他乐谱后，跟随带和弦与歌词的互动谱面练琴：支持和弦指法、六线谱、简谱、歌词四层对齐与逐音高亮播放。可直接导入 MusicXML、MIDI、ABC、JPWABC 文件，图片与 PDF 可借助开源悦谱（Dolce）识谱后导入。";
+  "上传或导入吉他乐谱后，跟随带和弦与歌词的互动谱面练琴：和弦指法图在上，六线谱用 × 标出拨弦位置，底部数字简谱可切换为 Do Re Mi，歌词与简谱逐字对齐，播放时同步高亮。可直接导入 MusicXML、MIDI、ABC、JPWABC 文件，图片与 PDF 可借助开源悦谱（Dolce）识谱后导入。";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -127,7 +127,7 @@ function Index() {
             能看、能听、能跟弹的乐谱
           </h1>
           <p className="mt-3 text-base text-muted-foreground">
-            支持和弦指法、六线谱、简谱、歌词四层对齐；播放时逐音高亮，跟着走就行。导入 MusicXML / MIDI / ABC / JPWABC 即可生成互动谱，图片和 PDF 可先用悦谱识谱再导入。
+            和弦指法图在上，六线谱用 × 标出拨弦位置与节奏；底部第一行是曲调简谱（数字 / Do Re Mi 可切换），第二行歌词逐字对齐；播放时简谱、六线谱、和弦同步高亮。导入 MusicXML / MIDI / ABC / JPWABC 即可生成互动谱，图片和 PDF 可先用悦谱识谱再导入。
           </p>
         </div>
 
