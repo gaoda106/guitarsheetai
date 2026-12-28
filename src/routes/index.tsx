@@ -12,7 +12,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { usePlayback } from "@/hooks/use-playback";
 import { SAKURASOU_INTRO, TWINKLE } from "@/data/scores";
 import { noteLabel, type LabelMode } from "@/lib/music";
-import { toPlayableNotes } from "@/lib/score";
+import { toPlayableNotes, type Score } from "@/lib/score";
+import type { ScoreImportFormat } from "@/lib/importers";
 import { cn } from "@/lib/utils";
 
 const SCORES = [TWINKLE, SAKURASOU_INTRO];
@@ -21,8 +22,14 @@ const SCORE_LABELS: Record<string, string> = {
   "sakurasou-intro": "樱花草",
 };
 
+function scoreTabLabel(s: Score): string {
+  const known = SCORE_LABELS[s.id];
+  if (known) return known;
+  return s.title.length > 10 ? `${s.title.slice(0, 9)}…` : s.title;
+}
+
 const DESCRIPTION =
-  "上传吉他乐谱后，跟随带和弦与歌词的互动谱面练琴：和弦指法、六线谱、简谱、歌词四层对齐，播放时逐音高亮。也可直接用内置示例曲目体验。";
+  "上传或导入吉他乐谱后，跟随带和弦与歌词的互动谱面练琴：支持和弦指法、六线谱、简谱、歌词四层对齐与逐音高亮播放。可直接导入 MusicXML、MIDI、ABC、JPWABC 文件，图片与 PDF 可借助开源悦谱（Dolce）识谱后导入。";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -60,11 +67,14 @@ function Logo() {
 
 function Index() {
   const [scoreId, setScoreId] = useState(SCORES[0]?.id ?? "");
+  const [importedScores, setImportedScores] = useState<Score[]>([]);
   const [labelMode, setLabelMode] = useState<LabelMode>("letter");
   const [speed, setSpeed] = useState(1);
   const [readAloud, setReadAloud] = useState(false);
 
-  const score = SCORES.find((s) => s.id === scoreId) ?? SCORES[0];
+  const scores = useMemo(() => [...importedScores, ...SCORES], [importedScores]);
+  const score = scores.find((s) => s.id === scoreId) ?? scores[0];
+  const isImported = score ? importedScores.some((s) => s.id === score.id) : false;
   const notes = useMemo(() => (score ? toPlayableNotes(score) : []), [score]);
   const playback = usePlayback({ notes, bpm: score?.bpm ?? 96, speed, readAloud, labelMode });
 
@@ -87,6 +97,12 @@ function Index() {
 
   if (!score) return null;
 
+  const handleImported = (next: Score, _format: ScoreImportFormat) => {
+    playback.stop();
+    setImportedScores((prev) => [next, ...prev.filter((s) => s.id !== next.id)].slice(0, 8));
+    setScoreId(next.id);
+  };
+
   const playing = playback.status === "playing";
   const current = notes[playback.index];
   const playLabel = playing ? "暂停" : playback.status === "paused" ? "继续" : "播放";
@@ -100,7 +116,7 @@ function Index() {
             <span className="truncate text-lg font-extrabold tracking-tight text-foreground">Guitar Sheet AI</span>
           </div>
           <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
-            演示版 · 示例曲目
+            {importedScores.length > 0 ? `已导入 ${importedScores.length} 首` : "支持导入乐谱 · 示例体验"}
           </span>
         </div>
       </header>
@@ -111,35 +127,39 @@ function Index() {
             能看、能听、能跟弹的乐谱
           </h1>
           <p className="mt-3 text-base text-muted-foreground">
-            和弦指法、六线谱、简谱、歌词四层对齐；播放时逐音高亮，跟着走就行。
+            支持和弦指法、六线谱、简谱、歌词四层对齐；播放时逐音高亮，跟着走就行。导入 MusicXML / MIDI / ABC / JPWABC 即可生成互动谱，图片和 PDF 可先用悦谱识谱再导入。
           </p>
         </div>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-          <UploadPanel />
+          <UploadPanel onImported={handleImported} />
 
           <section className="min-w-0 rounded-2xl border bg-card shadow-soft" aria-label="乐谱">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
-              <p className="text-xs font-bold uppercase tracking-widest text-primary/70">示例曲目</p>
+              <p className="text-xs font-bold uppercase tracking-widest text-primary/70">
+                {isImported ? "导入曲目" : "曲目"}
+              </p>
               <ToggleGroup
                 type="single"
                 variant="outline"
                 size="sm"
                 value={score.id}
-                aria-label="选择示例曲目"
+                aria-label="选择曲目"
+                className="flex-wrap"
                 onValueChange={(v) => {
                   if (!v) return;
                   playback.stop();
                   setScoreId(v);
                 }}
               >
-                {SCORES.map((s) => (
+                {scores.map((s) => (
                   <ToggleGroupItem
                     key={s.id}
                     value={s.id}
+                    title={s.title}
                     className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
                   >
-                    {SCORE_LABELS[s.id] ?? s.title}
+                    {scoreTabLabel(s)}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
