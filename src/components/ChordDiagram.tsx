@@ -11,7 +11,17 @@ const FRET_COUNT = 5;
 const xOfIndex = (i: number) => LEFT + i * STRING_GAP;
 const RIGHT = xOfIndex(5);
 
-export function ChordDiagram({ shape, active = false }: { shape: ChordShape; active?: boolean }) {
+export function ChordDiagram({
+  shape,
+  active = false,
+  label,
+}: {
+  shape: ChordShape;
+  active?: boolean;
+  /** 谱面上写的和弦名（例如转位 G/F#），不填则用指法自带的名字 */
+  label?: string;
+}) {
+  const title = label ?? shape.name;
   const base = shape.baseFret ?? 1;
 
   const barres: { fret: number; from: number; to: number }[] = [];
@@ -38,18 +48,18 @@ export function ChordDiagram({ shape, active = false }: { shape: ChordShape; act
       width={W}
       height={92}
       role="img"
-      aria-label={`${shape.name} 和弦指法`}
+      aria-label={`${title} 和弦指法`}
       className={cn("shrink-0", active ? "text-primary" : "text-muted-foreground")}
     >
       <text
         x={W / 2}
         y={12}
         textAnchor="middle"
-        fontSize={11}
+        fontSize={title.length > 6 ? 9 : 11}
         fontWeight={700}
         className={active ? "fill-primary" : "fill-foreground"}
       >
-        {shape.name}
+        {title}
       </text>
 
       {base > 1 && (

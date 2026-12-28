@@ -51,6 +51,16 @@ export const CHORDS: Record<string, ChordShape> = {
   Gsus4: { name: "Gsus4", frets: [3, 3, 0, 0, 1, 3], fingers: [2, 3, 0, 0, 1, 4] },
   "C#m": { name: "C#m", frets: [-1, 4, 6, 6, 5, 4], fingers: [0, 1, 3, 4, 2, 1], baseFret: 4 },
   "D/F#": { name: "D/F#", frets: [2, -1, 0, 2, 3, 2], fingers: [1, 0, 0, 2, 4, 3], baseFret: 1 },
+  G6: { name: "G6", frets: [3, 2, 0, 0, 0, 0], fingers: [2, 1, 0, 0, 0, 0] },
+  Asus4: { name: "Asus4", frets: [-1, 0, 2, 2, 3, 0], fingers: [0, 0, 1, 2, 3, 0] },
+  "C/G": { name: "C/G", frets: [3, 3, 2, 0, 1, 0], fingers: [3, 4, 2, 0, 1, 0] },
+  "Am/G": { name: "Am/G", frets: [3, 0, 2, 2, 1, 0], fingers: [4, 0, 2, 3, 1, 0] },
+  "F/C": { name: "F/C", frets: [-1, 3, 3, 2, 1, 1], fingers: [0, 3, 4, 2, 1, 1] },
+  "G/D": { name: "G/D", frets: [-1, -1, 0, 0, 0, 3], fingers: [0, 0, 0, 0, 0, 3] },
+  "D/A": { name: "D/A", frets: [-1, 0, 0, 2, 3, 2], fingers: [0, 0, 0, 1, 3, 2] },
+  "E/G#": { name: "E/G#", frets: [4, 2, 2, 1, 0, 0], fingers: [4, 2, 3, 1, 0, 0] },
+  Eb: { name: "Eb", frets: [-1, 6, 8, 8, 8, 6], fingers: [0, 1, 2, 3, 4, 1], baseFret: 6 },
+  Ab: { name: "Ab", frets: [4, 6, 6, 5, 4, 4], fingers: [1, 3, 4, 2, 1, 1], baseFret: 4 },
   "D#m": { name: "D#m", frets: [-1, 6, 8, 8, 7, 6], fingers: [0, 1, 3, 4, 2, 1], baseFret: 6 },
 };
 
@@ -58,6 +68,8 @@ const ALIASES: Record<string, string> = {
   "D#": "Eb",
   "G#": "Ab",
   "A#": "Bb",
+  Db: "C#",
+  Gb: "F#",
 };
 
 export function getChord(name?: string | null): ChordShape | null {

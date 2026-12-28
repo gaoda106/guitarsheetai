@@ -1,7 +1,8 @@
+import { withAutoTab } from "@/lib/fingering";
 import type { Score } from "@/lib/score";
 
 /** 小星星：数据已核对，用来验证新排版是否正确 */
-export const TWINKLE: Score = {
+export const TWINKLE: Score = withAutoTab({
   id: "twinkle",
   title: "小星星",
   artist: "传统旋律",
@@ -37,14 +38,14 @@ export const TWINKLE: Score = {
     { notes: [{ degree: 4, beats: 1, lyric: "满" }, { degree: 4, beats: 1, lyric: "天" }, { degree: 3, beats: 1, lyric: "都" }, { degree: 3, beats: 1, lyric: "是" }] },
     { notes: [{ degree: 2, beats: 1, lyric: "小" }, { degree: 2, beats: 1, lyric: "星" }, { degree: 1, beats: 2, lyric: "星" }] },
   ],
-};
+});
 
 /**
  * 樱花草（sweety）：仅抄录了参考图第 1 行（4 小节前奏）。
  * 时值划分需你对照原图核对——手机截图里下划线与附点的边界会糊。
  * 确认无误后我再补第 2-5 行。
  */
-export const SAKURASOU_INTRO: Score = {
+export const SAKURASOU_INTRO: Score = withAutoTab({
   id: "sakurasou-intro",
   title: "樱花草",
   artist: "sweety",
@@ -66,4 +67,4 @@ export const SAKURASOU_INTRO: Score = {
     { notes: [{ degree: 1, beats: 0.5 }, { degree: 3, beats: 0.5 }, { degree: 2, beats: 1 }, { degree: 3, beats: 1 }, { degree: 5, beats: 1, dotted: true }, { degree: 3, beats: 0.5 }, { degree: 2, beats: 0.5 }] },
     { notes: [{ degree: 1, beats: 1 }, { degree: 1, beats: 1 }, { degree: 1, beats: 1 }, { degree: 3, beats: 1, dotted: true }, { degree: 2, beats: 1 }] },
   ],
-};
+});

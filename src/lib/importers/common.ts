@@ -3,6 +3,7 @@
 // imported melody is mapped onto diatonic degrees of its key's relative major
 // ("1=G" songs become "1=" degrees that sound in C, i.e. transposed to C).
 
+import { withAutoTab } from "@/lib/fingering";
 import type { ChordMark, Degree, Measure, Note, Score } from "@/lib/score";
 
 export const LETTER_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -187,5 +188,6 @@ export function buildScore(seed: ScoreSeed): Score {
     measures: clean,
     chords: (seed.chords ?? []).filter((c) => c.measure >= 0 && c.measure < clean.length),
   };
-  return score;
+  // 没有弦位信息的音符（MIDI / ABC / JPWABC，或不带 TAB 的 MusicXML）自动推算吉他指法
+  return withAutoTab(score);
 }
