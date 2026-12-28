@@ -92,8 +92,6 @@ export function ScoreSheet({ score, currentIndex = -1, onNoteClick }: Props) {
   const jianpuTop = H_CHORD + H_TAB;
   const baseY = jianpuTop + JIANPU_BASE;
 
-  const xOf = (measure: number, beat: number) =>
-    LEFT_IN + measure * MEASURE_W + PAD_X + (beat / totalBeats) * (MEASURE_W - PAD_X * 2);
   const stringY = (string: number) => staffTop + (string - 1) * TAB_GAP;
 
   const cur = placed[currentIndex];
@@ -191,6 +189,12 @@ export function ScoreSheet({ score, currentIndex = -1, onNoteClick }: Props) {
               .map((c, idx) => ({ c, idx }))
               .filter(({ c }) => row.includes(c.measure));
             const rowStart = row[0] ?? 0;
+            // 每一行都从行首小节重新起算横坐标，否则第 2 行以后会画到 SVG 画布之外
+            const xOf = (measure: number, beat: number) =>
+              LEFT_IN +
+              (measure - rowStart) * MEASURE_W +
+              PAD_X +
+              (beat / totalBeats) * (MEASURE_W - PAD_X * 2);
             const offset = (m: number) => LEFT_IN + (m - rowStart) * MEASURE_W + PAD_X;
 
             return (
