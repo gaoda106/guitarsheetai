@@ -1,13 +1,12 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Pause, Play, RotateCcw, Volume2 } from "lucide-react";
+import { Pause, Play, RotateCcw } from "lucide-react";
 
 import { ScoreSheet } from "@/components/ScoreSheet";
 import { UploadPanel } from "@/components/UploadPanel";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { usePlayback } from "@/hooks/use-playback";
 import { SAKURASOU_INTRO, TWINKLE } from "@/data/scores";
@@ -68,15 +67,15 @@ function Logo() {
 function Index() {
   const [scoreId, setScoreId] = useState(SCORES[0]?.id ?? "");
   const [importedScores, setImportedScores] = useState<Score[]>([]);
-  const [labelMode, setLabelMode] = useState<LabelMode>("letter");
+  // 底部音名显示切换已移除，播放状态栏固定用音名标注
+  const labelMode: LabelMode = "letter";
   const [speed, setSpeed] = useState(1);
-  const [readAloud, setReadAloud] = useState(false);
 
   const scores = useMemo(() => [...importedScores, ...SCORES], [importedScores]);
   const score = scores.find((s) => s.id === scoreId) ?? scores[0];
   const isImported = score ? importedScores.some((s) => s.id === score.id) : false;
   const notes = useMemo(() => (score ? toPlayableNotes(score) : []), [score]);
-  const playback = usePlayback({ notes, bpm: score?.bpm ?? 96, speed, readAloud, labelMode });
+  const playback = usePlayback({ notes, bpm: score?.bpm ?? 96, speed, readAloud: false, labelMode });
 
   // ScoreSheet 的音序号包含休止符，播放序号不含，这里换算一次
   const sheetIndex = useMemo(() => {
@@ -192,7 +191,7 @@ function Index() {
                 >
                   {current ? (
                     <>
-                      <span>{noteLabel(current.pitch, labelMode === "off" ? "letter" : labelMode)}</span>
+                      <span>{noteLabel(current.pitch, labelMode)}</span>
                       <span className="font-serif font-medium">{current.lyric}</span>
                     </>
                   ) : (
@@ -220,45 +219,7 @@ function Index() {
               </div>
             </div>
 
-            <div className="rounded-b-2xl border-t p-4 sm:p-5">
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                <div className="flex items-center gap-3">
-                  <span className="text-sm font-semibold text-foreground">音名</span>
-                  <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    size="sm"
-                    value={labelMode}
-                    aria-label="音名显示方式"
-                    onValueChange={(v) => v && setLabelMode(v as LabelMode)}
-                  >
-                    {(
-                      [
-                        ["letter", "C4 D4 E4"],
-                        ["solfege", "Do Re Mi"],
-                        ["off", "隐藏"],
-                      ] as const
-                    ).map(([value, text]) => (
-                      <ToggleGroupItem
-                        key={value}
-                        value={value}
-                        className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-                      >
-                        {text}
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Switch id="read-aloud" checked={readAloud} onCheckedChange={setReadAloud} />
-                  <Label htmlFor="read-aloud" className="flex items-center gap-1.5 text-sm font-semibold">
-                    <Volume2 className="size-4 text-primary" />
-                    朗读音名
-                  </Label>
-                </div>
-              </div>
-            </div>
-          </section>
+            </section>
         </div>
       </main>
     </div>
