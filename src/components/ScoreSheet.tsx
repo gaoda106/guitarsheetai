@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import { ChordDiagram } from "@/components/ChordDiagram";
 import { getChord } from "@/lib/chords";
+import { resolveTab } from "@/lib/fingering";
 import type { Note, Score } from "@/lib/score";
 
 const MEASURE_W = 108;
@@ -141,7 +142,7 @@ export function ScoreSheet({ score, currentIndex = -1, onNoteClick }: Props) {
                     fontSize={8}
                     className="fill-muted-foreground"
                   >
-                    {["E", "A", "D", "G", "B", "e"][i]}
+                    {["e", "B", "G", "D", "A", "E"][i]}
                   </text>
                 ))}
 
@@ -170,6 +171,7 @@ export function ScoreSheet({ score, currentIndex = -1, onNoteClick }: Props) {
                   const x = xOf(p.measure, p.beatStart);
                   const active = p.index === currentIndex;
                   const tabY = tabTop + TAB_TOP;
+                  const tabs = resolveTab(p.note, score.capo ?? 0);
                   const octave = p.note.octave ?? 0;
                   const degreeX = x + (p.note.accidental ? 4 : 0);
                   const underlines = p.note.beats <= 0.125 ? 3 : p.note.beats <= 0.25 ? 2 : p.note.beats <= 0.5 ? 1 : 0;
@@ -191,25 +193,30 @@ export function ScoreSheet({ score, currentIndex = -1, onNoteClick }: Props) {
                       )}
 
                       {/* 六线谱音符或扫弦符号 */}
-                      {p.note.tab ? (
+                      {tabs.length > 0 && !p.note.stroke ? (
                         <g>
-                          <rect
-                            x={x - 7}
-                            y={tabY + (p.note.tab.string - 1) * TAB_GAP - 6}
-                            width={14}
-                            height={12}
-                            className="fill-background"
-                          />
-                          <text
-                            x={x}
-                            y={tabY + (p.note.tab.string - 1) * TAB_GAP + 3.5}
-                            textAnchor="middle"
-                            fontSize={9}
-                            fontWeight={700}
-                            className={active ? "fill-primary" : "fill-foreground"}
-                          >
-                            {p.note.tab.fret}
-                          </text>
+                          {tabs.map((t) => (
+                            <g key={t.string}>
+                              <rect
+                                x={x - 7}
+                                y={tabY + (t.string - 1) * TAB_GAP - 6}
+                                width={14}
+                                height={12}
+                                rx={3}
+                                className={active ? "fill-primary" : "fill-card"}
+                              />
+                              <text
+                                x={x}
+                                y={tabY + (t.string - 1) * TAB_GAP + 3.5}
+                                textAnchor="middle"
+                                fontSize={9}
+                                fontWeight={700}
+                                className={active ? "fill-primary-foreground" : "fill-foreground"}
+                              >
+                                {t.fret}
+                              </text>
+                            </g>
+                          ))}
                         </g>
                       ) : p.note.stroke ? (
                         <text
