@@ -1,5 +1,14 @@
 export type Degree = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
+/** 六线谱弦号：1 = 高音 e 弦，6 = 低音 E 弦 */
+export type GuitarString = 1 | 2 | 3 | 4 | 5 | 6;
+
+/** 一个音的六线谱位置：第几弦第几品 */
+export interface TabPosition {
+  string: GuitarString;
+  fret: number;
+}
+
 export interface Note {
   /** 简谱级数 1-7 */
   degree: Degree;
@@ -18,14 +27,11 @@ export interface Note {
   lyric?: string;
   /** 第二段歌词 */
   lyric2?: string;
-  /** 六线谱位置，需要精确指弹时填 */
-  tab?: { string: 1 | 2 | 3 | 4 | 5 | 6; fret: number };
+  /** 六线谱位置，需要精确指弹时填；也兼容多个位置（数组）写法 */
+  tab?: TabPosition | TabPosition[];
   /** 右手方向 */
   stroke?: "down" | "up";
 }
-
-/** 六线谱弦号：1 = 高音 e 弦，6 = 低音 E 弦 */
-export type GuitarString = 1 | 2 | 3 | 4 | 5 | 6;
 
 /** 六线谱上的一个事件：× 拨弦位、扫弦或旋律品位数字 */
 export interface TabEvent {

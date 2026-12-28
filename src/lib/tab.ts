@@ -176,8 +176,9 @@ function buildMelody(measure: Measure): TabEvent[] {
       return { beat: beatStart, beats: note.beats, strings: [], rest: true, noteIndex: index } satisfies TabEvent;
     }
     let pos: { string: GuitarString; fret: number };
-    if (note.tab) {
-      pos = { string: note.tab.string, fret: note.tab.fret };
+    const explicitTab = Array.isArray(note.tab) ? note.tab[0] : note.tab;
+    if (explicitTab) {
+      pos = { string: explicitTab.string, fret: explicitTab.fret };
     } else {
       const pitch = pitchOf(note);
       pos = pitch ? fretForPitch(midiOfPitch(pitch)) : { string: 1, fret: 0 };
