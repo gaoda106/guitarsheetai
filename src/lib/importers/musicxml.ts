@@ -1,8 +1,7 @@
 // MusicXML (.xml / .musicxml / .mxl) -> Score.
 // Reads the first/main part: melody pitches, lyrics (verses 1 & 2), chords and tempo.
 
-import { tabPositions } from "@/lib/fingering";
-import type { ChordMark, Note, Score, TabPosition } from "@/lib/score";
+import type { ChordMark, Note, Score } from "@/lib/score";
 import {
   buildScore,
   keyFromFifths,
@@ -75,21 +74,6 @@ function readPitch(noteEl: Element): number | null {
   return (octave + 1) * 12 + base + alter;
 }
 
-/** notations/technical 里的 <string> 与 <fret>：TAB 谱自带的弦位 */
-function readTab(noteEl: Element): TabPosition | null {
-  for (const technical of Array.from(noteEl.getElementsByTagName("technical"))) {
-    const stringText = textOf(childEl(technical, "string"));
-    const fretText = textOf(childEl(technical, "fret"));
-    if (stringText === "" || fretText === "") continue;
-    const string = Number(stringText);
-    const fret = Number(fretText);
-    if (!Number.isInteger(string) || string < 1 || string > 6) continue;
-    if (!Number.isInteger(fret) || fret < 0 || fret > 24) continue;
-    return { string: string as TabPosition["string"], fret };
-  }
-  return null;
-}
-
 function readLyrics(noteEl: Element): { lyric?: string; lyric2?: string } {
   let lyric: string | undefined;
   let lyric2: string | undefined;
@@ -114,6 +98,22 @@ function readLyrics(noteEl: Element): { lyric?: string; lyric2?: string } {
   if (lyric) out.lyric = lyric;
   if (lyric2) out.lyric2 = lyric2;
   return out;
+}
+
+function readTab(noteEl: Element): { string: 1 | 2 | 3 | 4 | 5 | 6; fret: number } | undefined {
+  const notations = childEl(noteEl, "notations");
+  if (!notations) return undefined;
+  const technical = childEl(notations, "technical");
+  if (!technical) return undefined;
+  const stringText = textOf(childEl(technical, "string"));
+  const fretText = textOf(childEl(technical, "fret"));
+  if (stringText === "" || fretText === "") return undefined;
+  const stringNum = Number(stringText);
+  const fret = Number(fretText);
+  if (!Number.isInteger(stringNum) || stringNum < 1 || stringNum > 6 || !Number.isFinite(fret) || fret < 0) {
+    return undefined;
+  }
+  return { string: stringNum as 1 | 2 | 3 | 4 | 5 | 6, fret: Math.round(fret) };
 }
 
 function readHarmony(el: Element): string | null {
@@ -231,11 +231,6 @@ export function parseMusicXml(text: string, fileName: string, id: string): Score
           if (isRest) continue;
           const midi = readPitch(el);
           const prev = lastIndex >= 0 ? notesOut[lastIndex] : undefined;
-          const chordTab = readTab(el);
-          if (chordTab && prev && prev.tab) {
-            const have = tabPositions(prev);
-            if (!have.some((t) => t.string === chordTab.string)) prev.tab = [...have, chordTab];
-          }
           if (midi !== null && prev && lastMidiAtOnset !== null && midi > lastMidiAtOnset) {
             const sp = noteFromMidi(midi, prev.beats, key.tonicPc, key.flat);
             prev.degree = sp.degree;
