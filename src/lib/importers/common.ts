@@ -188,6 +188,5 @@ export function buildScore(seed: ScoreSeed): Score {
     measures: clean,
     chords: (seed.chords ?? []).filter((c) => c.measure >= 0 && c.measure < clean.length),
   };
-  // 没有弦位信息的音符（MIDI / ABC / JPWABC，或不带 TAB 的 MusicXML）自动推算吉他指法
   return withAutoTab(score);
 }
